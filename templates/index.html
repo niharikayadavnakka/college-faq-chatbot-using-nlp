@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusConnect | College FAQ Chatbot (NLP)</title>
+  <meta name="description" content="AI-powered College FAQ Chatbot using Python, Flask, NLTK, TF-IDF and Cosine Similarity. Instant answers to admissions, exams, fees, placements, and campus life queries.">
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="theme-light">
+  <div class="app-container">
+    
+    <!-- HEADER BAR -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-wrapper">
+          <div class="logo-icon">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <div class="brand-info">
+            <h1 class="brand-title">CampusConnect <span>AI</span></h1>
+            <p class="brand-tagline">NLP College FAQ Assistant • TF-IDF & Cosine Similarity</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="system-badge online" id="statusBadge" title="Backend NLP Engine Status">
+          <span class="status-dot"></span>
+          <span class="status-text">NLP Engine Active</span>
+          <span class="faq-count-pill">{{ stats.total_faqs or 64 }} FAQs</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button class="header-action-btn" id="openFaqModalBtn" title="Browse All FAQs by Category">
+          <i class="fa-solid fa-book-open"></i>
+          <span>FAQ Directory</span>
+        </button>
+        <button class="header-action-btn" id="exportChatBtn" title="Export Chat History">
+          <i class="fa-solid fa-arrow-down-to-bracket"></i>
+          <span>Export</span>
+        </button>
+        <button class="header-action-btn danger" id="clearChatBtn" title="Clear Chat History">
+          <i class="fa-solid fa-trash-can"></i>
+          <span>Clear Chat</span>
+        </button>
+        <button class="theme-toggle-btn" id="themeToggleBtn" aria-label="Toggle dark/light mode">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN INTERACTION AREA -->
+    <main class="chat-main-layout">
+
+      <!-- LEFT SIDEBAR: TOPICS & QUICK SUGGESTIONS -->
+      <aside class="sidebar-panel">
+        <div class="panel-section">
+          <div class="section-header">
+            <h3><i class="fa-solid fa-layer-group"></i> Knowledge Categories</h3>
+          </div>
+          <div class="category-pills-list" id="categoryPillsList">
+            <button class="cat-pill active" data-category="All">
+              <span class="cat-name">All Topics</span>
+              <span class="cat-badge">{{ stats.total_faqs or 64 }}</span>
+            </button>
+            {% for cat in categories %}
+            <button class="cat-pill" data-category="{{ cat.name }}">
+              <span class="cat-name">{{ cat.name }}</span>
+              <span class="cat-badge">{{ cat.count }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-header">
+            <h3><i class="fa-solid fa-bolt"></i> Popular Questions</h3>
+            <span class="sub-label">Click to query NLP backend</span>
+          </div>
+          <div class="suggestions-cloud" id="sidebarSuggestionsCloud">
+            {% for q in suggestions %}
+            <button class="suggestion-chip" data-question="{{ q }}">
+              <i class="fa-regular fa-circle-question"></i>
+              <span>{{ q }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="panel-card helpdesk-card">
+          <div class="helpdesk-header">
+            <i class="fa-solid fa-headset"></i>
+            <h4>Student Helpline</h4>
+          </div>
+          <p>Admissions: <strong>admissions@college.edu</strong></p>
+          <p>General Help: <strong>support@college.edu</strong></p>
+          <p>Phone: <strong>+91-11-2659-1000</strong></p>
+        </div>
+      </aside>
+
+      <!-- CHAT CONVERSATION WRAPPER -->
+      <section class="chat-viewport">
+        <!-- Interactive message log -->
+        <div class="chat-messages-container" id="chatMessages" role="log" aria-live="polite">
+          
+          <!-- Welcoming Banner -->
+          <div class="welcome-card" id="welcomeBanner">
+            <div class="welcome-icon">
+              <i class="fa-solid fa-robot"></i>
+            </div>
+            <div class="welcome-content">
+              <h2>Welcome to CampusConnect! 👋</h2>
+              <p>
+                I am your intelligent College FAQ Chatbot powered by <strong>Python, Flask, NLTK, TF-IDF Vectorization,</strong> and <strong>Cosine Similarity</strong>.
+                Ask me anything about admissions, semester exams, grading, tuition fees, placements, hostel rules, or library facilities!
+              </p>
+              <div class="welcome-quick-pills">
+                <span class="quick-title">Try asking:</span>
+                <button class="welcome-pill" data-question="How can I apply for undergraduate (UG) admission?">
+                  🎓 UG Admission Process
+                </button>
+                <button class="welcome-pill" data-question="What are the placement statistics and top recruiters?">
+                  💼 Placements & Average Package
+                </button>
+                <button class="welcome-pill" data-question="What is the minimum attendance requirement to appear in semester exams?">
+                  📋 Minimum Attendance (75%)
+                </button>
+                <button class="welcome-pill" data-question="What are the hostel in-times and curfew rules?">
+                  🏠 Hostel Curfew & Gate In-time
+                </button>
+                <button class="welcome-pill" data-question="What online payment methods are supported for fee payment?">
+                  💳 Online Fee Payment (UPI / Net Banking)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Messages will be dynamically rendered here -->
+        </div>
+
+        <!-- Floating Context Bar (Active Category & Dynamic Prompt Suggestions) -->
+        <div class="context-suggestion-bar" id="contextSuggestionBar">
+          <span class="context-label"><i class="fa-solid fa-lightbulb"></i> Suggested for you:</span>
+          <div class="context-chips-scroll" id="contextChipsScroll">
+            <!-- Populated dynamically based on category or query -->
+          </div>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <div class="chat-input-wrapper">
+          <form class="chat-input-form" id="chatForm" autocomplete="off">
+            <div class="input-container">
+              <span class="input-icon"><i class="fa-regular fa-comment-dots"></i></span>
+              <input 
+                type="text" 
+                id="userInput" 
+                class="chat-input" 
+                placeholder="Ask any question about courses, admissions, exams, fees, hostels..." 
+                autocomplete="off" 
+                aria-label="Ask your college question"
+                maxlength="300"
+              />
+              <button type="button" class="clear-input-btn" id="clearInputBtn" title="Clear input" style="display: none;">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            
+            <button type="submit" class="send-btn" id="sendBtn" title="Send Question (Enter)">
+              <span class="send-text">Send</span>
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </form>
+          <div class="input-footer-note">
+            <span>Powered by Scikit-Learn TF-IDF & NLTK Lemmatizer</span>
+            <span class="dot-separator">•</span>
+            <span>Real-time Cosine Similarity Matching</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FAQ DIRECTORY MODAL -->
+    <div class="modal-overlay" id="faqModal" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div class="modal-title">
+            <i class="fa-solid fa-book"></i>
+            <h3>College FAQ Knowledge Base (All 64 Questions)</h3>
+          </div>
+          <button class="modal-close-btn" id="closeFaqModalBtn" aria-label="Close modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="modal-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="faqSearchInput" placeholder="Filter questions by keywords...">
+        </div>
+        <div class="modal-body" id="faqModalBody">
+          <!-- Populated by JavaScript -->
+          <div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Loading FAQ database...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div class="toast-container" id="toastContainer" aria-live="assertive"></div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
